@@ -1,3 +1,5 @@
+#include <WiFi.h>
+#include <HTTPClient.h>
 #include "AdafruitIO_WiFi.h"
 #include <DHT.h>
 
@@ -25,6 +27,21 @@ AdafruitIO_Feed *umidade = io.feed("umidade");
 // ===== VARIÁVEIS =====
 float ultimaTemp = -1000;
 float ultimaUmidade = -1000;
+
+void enviarParaAPI(float temp, float hum) {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  HTTPClient http;
+
+  String url = "https://iot-esp32-broker-adafruit.onrender.com/sensor?temp=" + String(temp) + "&hum=" + String(hum);
+
+  http.begin(url);
+  int httpCode = http.GET();
+
+  Serial.println(httpCode);
+
+  http.end();
+}
 
 void setup() {
   Serial.begin(115200);
@@ -74,6 +91,8 @@ void loop() {
     Serial.print("Umidade: ");
     Serial.print(hum);
     Serial.println(" %");
+
+    enviarParaAPI(temp, hum);
 
     umidade->save(hum);
     ultimaUmidade = hum;
